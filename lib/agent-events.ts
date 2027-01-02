@@ -131,6 +131,8 @@ export type PiWebAgentEvent =
   | { type: "user_message_entry"; entryId: string; timestamp: unknown }
   /** The entry pi appended for a tool result with images, which the page loads by it (lib/live-images.ts). */
   | { type: "tool_result_entry"; entryId: string; toolCallId: string }
+  /** The branch moved or a `!` command ended: no run, whose end would have every page read the session. */
+  | { type: "history_changed" }
   /** The output tail of a running `!` command. */
   | { type: "bash_output"; command: string; output: string }
   | { type: "editor_paste"; text: string }

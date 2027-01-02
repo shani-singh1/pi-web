@@ -1416,6 +1416,7 @@ export class AgentSessionWrapper {
     const result = await this.inner.navigateTree(targetId, options);
     // The branch left goes to disk and the one reached comes back whole, for a long file.
     if (!result.cancelled) void settleLazyBodies(this.inner.sessionManager, () => this.inner.agent.state?.messages ?? []);
+    if (!result.cancelled) this.emitPiWeb({ type: "history_changed" });
     if (result.cancelled || this.chatOnly) return { cancelled: result.cancelled };
 
     const entries = this.inner.sessionManager.getEntries();
@@ -2535,6 +2536,7 @@ export class AgentSessionWrapper {
       }
       if (result.fullOutputPath) this.bashOutputPaths.add(result.fullOutputPath);
       this.persistBashOnlySession();
+      this.emitPiWeb({ type: "history_changed" });
       return result;
     } finally {
       this.userBashPending = false;

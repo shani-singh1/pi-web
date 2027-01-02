@@ -2052,6 +2052,11 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
           }
         }
         break;
+      case "history_changed":
+        // Another page's branch switch or `!` command: a message sent from here would go out on a
+        // branch this page does not show. A run's end reads the session itself.
+        if (sessionIdRef.current && !agentRunningRef.current && !bashRunningRef.current) void loadSession(sessionIdRef.current);
+        break;
       case "bash_output": {
         // The wrapper's snapshot of a running `!` command's output tail.
         const output = event.output;
