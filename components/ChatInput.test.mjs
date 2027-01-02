@@ -12,7 +12,7 @@ const { renderToStaticMarkup } = await jiti.import("react-dom/server");
 const { ChatInput, ModelErrorBanner, ModelScopeWarningBanner, RUN_END_CLICK_GUARD_MS, filterModelOptions, isRunEndStrayClick, modelSupportsImageInput, stacksComposerLayout } = await jiti.import("./ChatInput.tsx");
 const { autoGrowTextarea, scrollTextareaCaretIntoView, replaceLinksWithMarkdown, replaceTextareaRange } = await jiti.import("../lib/composer-textarea.ts");
 const { attachPickedFiles, canRestoreUserMessage, getUserMessageText, getUserMessageDraftImages, readImageFile, readImageFiles } = await jiti.import("../lib/composer-images.ts");
-const { BUILTIN_SLASH_COMMANDS, canRunBuiltinSlashCommandWhileStreaming, isExactSlashCommand, offersBuiltinSlashCommandWhileStreaming, submitsSlashCommandOnEnter } = await jiti.import("../lib/composer-slash-commands.ts");
+const { BUILTIN_SLASH_COMMANDS, canRunBuiltinSlashCommandWhileStreaming, isExactSlashCommand, localSlashCommand, offersBuiltinSlashCommandWhileStreaming, submitsSlashCommandOnEnter } = await jiti.import("../lib/composer-slash-commands.ts");
 const { cycleListIndex, getUpwardMenuMaxHeight, showCompletionMenu } = await jiti.import("../lib/composer-menus.ts");
 const { composerKeyAction } = await jiti.import("../lib/composer-keys.ts");
 const { effectiveEnterSendMode } = await jiti.import("../hooks/useEnterSendMode.ts");
@@ -949,6 +949,16 @@ test("keeps only read-only built-ins available while a run is active", () => {
   assert.equal(canRunBuiltinSlashCommandWhileStreaming("/compact"), false);
   assert.equal(canRunBuiltinSlashCommandWhileStreaming("/auto-compact"), false);
   assert.equal(canRunBuiltinSlashCommandWhileStreaming("/reload"), false);
+});
+
+test("the composer runs /new and /model itself, as pi's TUI reads them", () => {
+  assert.deepEqual(localSlashCommand("/new"), { name: "new" });
+  assert.deepEqual(localSlashCommand("/model"), { name: "model", search: "" });
+  assert.deepEqual(localSlashCommand("/model anthropic opus"), { name: "model", search: "anthropic opus" });
+  for (const message of ["/new chat", "/newer", "/models", "/model-info", "new", "/compact"]) assert.equal(localSlashCommand(message), undefined, message);
+  // Leaving a running chat and picking its model are both possible from the page.
+  assert.equal(canRunBuiltinSlashCommandWhileStreaming("/new"), true);
+  assert.equal(canRunBuiltinSlashCommandWhileStreaming("/model opus"), true);
 });
 
 test("a bare /mcp reaches the built-in handler while a run is active", () => {

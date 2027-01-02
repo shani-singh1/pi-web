@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type Ref } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cycleListIndex } from "@/lib/composer-menus";
@@ -24,7 +24,13 @@ export interface ModelSelectorGroup {
   options: ModelSelectorOption[];
 }
 
+export interface ModelSelectorHandle {
+  /** Opens the list filtered by `search`; focus goes to `returnFocusTo` once it closes. False while a switch is pending. */
+  open(search: string, returnFocusTo: HTMLElement | null): boolean;
+}
+
 interface ModelSelectorProps {
+  ref?: Ref<ModelSelectorHandle>;
   options: ModelSelectorOption[];
   value?: { provider: string; modelId: string } | null;
   onChange: (provider: string, modelId: string) => void;
@@ -106,6 +112,7 @@ export function chooseModelOption(
 }
 
 export function ModelSelector({
+  ref,
   options,
   value,
   onChange,
@@ -143,6 +150,7 @@ export function ModelSelector({
   // Set by the keys, opening, the filter and the scope; never by the pointer or a fold.
   const revealHighlight = useRef(false);
   const pointerAt = useRef<{ x: number; y: number } | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   // The room taken at the last fold, kept until the panel closes: a shorter list would move
   // the clicked heading from under the pointer and put a model's row there.
   const [heldSize, setHeldSize] = useState<{ width: number; height: number } | null>(null);
@@ -313,6 +321,40 @@ export function ModelSelector({
     setHighlightKey(key);
   };
 
+  const openList = (trigger: HTMLButtonElement, search = "") => {
+    const rect = trigger.getBoundingClientRect();
+    setAnchorRect({ top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width });
+    // The current model shows, whatever is folded.
+    const next = loadFoldedProviders("selector");
+    if (value) next.delete(value.provider);
+    setFolded(next);
+    setHeldSize(null);
+    setFilter(search);
+    moveHighlight(search ? null : value ? optionKey(value) : onClear ? CLEAR_ROW : null);
+    pointerAt.current = null;
+    // Safari and Firefox on macOS leave a clicked button without the focus the keys need.
+    if (!showFilter && !isMobile) trigger.focus({ preventScroll: true });
+    setShowAll(false);
+    setOpen(true);
+  };
+
+  useImperativeHandle(ref, () => ({
+    open(search, returnFocusTo) {
+      if (locked || !triggerRef.current) return false;
+      returnFocus.current = returnFocusTo;
+      // A list too short for a filter box shows whole.
+      openList(triggerRef.current, showFilter ? search : "");
+      return true;
+    },
+  }));
+
+  useEffect(() => {
+    if (open) return;
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    if (document.activeElement === document.body || document.activeElement === triggerRef.current) target?.focus({ preventScroll: true });
+  }, [open]);
+
   // The filter (or, with no filter, the trigger) keeps the focus, as in pi's /model.
   const handleListKey = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -366,24 +408,12 @@ export function ModelSelector({
         title={busy ? t("chat.switchingModel") : locked ? currentName : options.length > 0 || onClear ? t("chat.changeModel") : t("chat.noAvailableModels")}
         style={buttonStyle}
         onClick={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          setAnchorRect({ top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width });
           if (!open) {
-            // The current model shows, whatever is folded.
-            const next = loadFoldedProviders("selector");
-            if (value) next.delete(value.provider);
-            setFolded(next);
-            setHeldSize(null);
-            moveHighlight(value ? optionKey(value) : onClear ? CLEAR_ROW : null);
-            pointerAt.current = null;
-            // Safari and Firefox on macOS leave a clicked button without the focus the keys need.
-            if (!showFilter && !isMobile) event.currentTarget.focus({ preventScroll: true });
+            openList(event.currentTarget);
+            return;
           }
-          setOpen((current) => {
-            if (current) setFilter("");
-            else setShowAll(false);
-            return !current;
-          });
+          setOpen(false);
+          setFilter("");
         }}
         onMouseEnter={(event) => {
           if (locked) return;

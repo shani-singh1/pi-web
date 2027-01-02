@@ -57,7 +57,7 @@ import { useChatAppearance } from "@/hooks/useChatAppearance";
 import { useFontPreferences } from "@/hooks/useFontPreferences";
 import type { ToolPreset } from "@/lib/tool-presets";
 import { SelectorRow } from "./SelectorRow";
-import { ModelSelector, type ModelSelectorOption } from "./ModelSelector";
+import { ModelSelector, type ModelSelectorHandle, type ModelSelectorOption } from "./ModelSelector";
 import { showCompletionMenu, subscribeUpwardMenuMaxHeight } from "@/lib/composer-menus";
 import { composerKeyAction } from "@/lib/composer-keys";
 import { isInterruptKey } from "@/lib/interrupt-key";
@@ -83,6 +83,7 @@ import {
   editableTemplatePath,
   isDormantSkillCommand,
   buildSlashCommandLayout,
+  localSlashCommand,
 } from "@/lib/composer-slash-commands";
 import {
   attachPickedFiles,
@@ -186,6 +187,8 @@ interface Props {
   onLoadSlashCommands?: () => Promise<SlashCommandInfo[]> | SlashCommandInfo[];
   onGetArgumentCompletions?: (name: string, prefix: string, signal: AbortSignal) => Promise<Array<{ value: string; label: string; description?: string }> | null>;
   onBuiltinCommand?: (message: string) => Promise<BuiltinSlashCommandResult>;
+  /** `/new`: a fresh session, as the sidebar's button starts one. */
+  onNewSession?: () => void;
   soundEnabled?: boolean;
   onSoundToggle?: () => void;
   onAudioUnlock?: () => void;
@@ -496,7 +499,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   slashCommands, slashCommandsLoading, onOpenFile, onLoadSlashCommands, onGetArgumentCompletions,
   extensionUiOpen = false, extensionUiWaiting = false, awaitsAnswer = false,
   suggestion, onDismissSuggestion, branching = false,
-  onBuiltinCommand,
+  onBuiltinCommand, onNewSession,
   soundEnabled, onSoundToggle, onAudioUnlock,
   onPromptWithStreamingBehavior,
   draftKey,
@@ -1065,19 +1068,33 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
 
   useLayoutEffect(() => builtinCommandFocusEffect(builtinCommandPending, builtinCommandFocusRef), [builtinCommandPending]);
 
-  const runBuiltinCommand = useCallback((msg: string): Promise<boolean> => runLockedBuiltinCommand(msg, {
-    attachedImageCount: attachedImages.length,
-    onBuiltinCommand,
-    builtinCommandPendingRef,
-    setBuiltinCommandPending,
-    builtinCommandFocusRef,
-    textareaRef,
-    draftKeyRef,
-    valueRef,
-    attachedImagesRef,
-    clearInput,
-    holdStoredDraft,
-  }), [attachedImages.length, clearInput, onBuiltinCommand]);
+  const modelSelectorRef = useRef<ModelSelectorHandle>(null);
+  const runBuiltinCommand = useCallback(async (msg: string): Promise<boolean> => {
+    const local = attachedImages.length ? undefined : localSlashCommand(msg);
+    if (local?.name === "new" && onNewSession) {
+      clearInput();
+      onNewSession();
+      return true;
+    }
+    if (local?.name === "model" && modelSelectorRef.current) {
+      const focused = document.activeElement === textareaRef.current ? textareaRef.current : null;
+      if (modelSelectorRef.current.open(local.search, focused)) clearInput();
+      return true;
+    }
+    return runLockedBuiltinCommand(msg, {
+      attachedImageCount: attachedImages.length,
+      onBuiltinCommand,
+      builtinCommandPendingRef,
+      setBuiltinCommandPending,
+      builtinCommandFocusRef,
+      textareaRef,
+      draftKeyRef,
+      valueRef,
+      attachedImagesRef,
+      clearInput,
+      holdStoredDraft,
+    });
+  }, [attachedImages.length, clearInput, onBuiltinCommand, onNewSession]);
 
   const handleSend = useCallback(async () => {
     // An image still being read would miss its message and land in the next one.
@@ -2959,6 +2976,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             {/* Model selector - visible always, busy while a switch is pending; a switch during a run applies from its next request */}
             {(modelOptions.length > 0 || model || modelError) && onModelChange && (
               <ModelSelector
+                ref={modelSelectorRef}
                 options={modelOptions}
                 value={model}
                 onChange={onModelChange}

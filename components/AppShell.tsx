@@ -1264,15 +1264,14 @@ export function AppShell() {
     }
   }, [activeCwd, changeFileWorkspace, invalidateWorkspaceRestore, isMobile, newSessionCwd, router, selectedSession]);
 
+  // Ctrl+Alt+N and `/new` are the sidebar's "+": they start where that button
+  // would, the project's root in place of a removed worktree's folder (#1875).
+  const startNewSession = useCallback(() => {
+    if (!sidebarControlRef.current?.startNewSession() && activeCwd) handleNewSession(`kb-${Date.now()}`, activeCwd);
+  }, [activeCwd, handleNewSession]);
+
   // Global keyboard shortcuts (handles Esc, Ctrl+Alt+N etc.)
-  // Ctrl+Alt+N is the sidebar's "+": it starts where that button would, the
-  // project's root in place of a removed worktree's folder (#1875).
-  useGlobalKeyboardShortcuts({
-    onNewSession: (cwd: string) => {
-      if (!sidebarControlRef.current?.startNewSession()) handleNewSession(`kb-${Date.now()}`, cwd);
-    },
-    activeCwd,
-  });
+  useGlobalKeyboardShortcuts({ onNewSession: startNewSession, activeCwd });
 
   // Called by ChatWindow when a new session gets its real id from pi. The
   // client-built row lacks the server's projectKey, which handleCwdChange's
@@ -3365,6 +3364,7 @@ export function AppShell() {
               onToolbarFeed={handleToolbarFeed}
               onLongLivedUiFeed={setLongLivedUiFeed}
               onSessionStatsPanelOpen={openSessionStatsPanel}
+              onNewSession={startNewSession}
               onOpenSettings={openSettingsSection}
               onOpenFile={handleOpenLinkedFile}
               onFilesUploaded={handleExplorerRefresh}
@@ -3605,6 +3605,10 @@ export function AppShell() {
               onSessionForked={(newSessionId, session) => {
                 if (isMobile) setRightPanelOpen(false);
                 handleSessionForked(newSessionId, session);
+              }}
+              onNewSession={() => {
+                if (isMobile) setRightPanelOpen(false);
+                startNewSession();
               }}
               onOpenSettings={openSettingsSection}
               onToolEnd={handleToolEnd}

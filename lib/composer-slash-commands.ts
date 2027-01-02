@@ -20,6 +20,9 @@ export type SlashCommandPaletteItem = SlashCommandInfo | BuiltinSlashCommand;
 export type SlashCommandSource = SlashCommandPaletteItem["source"];
 
 export const BUILTIN_SLASH_COMMANDS: BuiltinSlashCommand[] = [
+  // The composer runs these two itself (localSlashCommand()).
+  { name: "new", description: "workspace.startNewSession", source: "builtin", availableWhileStreaming: true },
+  { name: "model", description: "chat.changeModel", source: "builtin", availableWhileStreaming: true },
   { name: "compact", description: "chat.commandCompact", source: "builtin" },
   { name: "auto-compact", description: "chat.commandAutoCompact", source: "builtin" },
   { name: "reload", description: "chat.commandReload", source: "builtin" },
@@ -37,6 +40,16 @@ export function getBuiltinSlashCommand(message: string): BuiltinSlashCommand | u
   const match = message.trim().match(/^\/([^\s]+)(?:\s|$)/);
   if (!match) return undefined;
   return BUILTIN_SLASH_COMMANDS.find((command) => command.name === match[1]);
+}
+
+/**
+ * `/new` and `/model [search]`, as pi's TUI reads them (`/new` takes no text). They ask the
+ * server nothing, so the composer runs them without its lock, and a fresh one starts no session.
+ */
+export function localSlashCommand(message: string): { name: "new" } | { name: "model"; search: string } | undefined {
+  if (message === "/new") return { name: "new" };
+  const model = message.match(/^\/model(?:\s+(.*))?$/);
+  return model ? { name: "model", search: model[1] ?? "" } : undefined;
 }
 
 export function canRunBuiltinSlashCommandWhileStreaming(message: string): boolean {
