@@ -1800,6 +1800,11 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
           }
         }
         break;
+      // Picked in another page, or switched by an extension: this composer shows it too.
+      case "model_changed":
+      case "thinking_level_changed":
+        if (sessionIdRef.current) void refreshContextUsage(sessionIdRef.current, { model: true });
+        break;
       case "prompt_error":
         addNotice({ type: "error", message: event.errorMessage || "Command failed" });
         break;

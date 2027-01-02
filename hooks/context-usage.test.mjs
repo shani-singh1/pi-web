@@ -252,3 +252,18 @@ test("a connected read older than another, or than a pick, leaves the model and 
   await state.reply(3, state.live("newer", "high"));
   assert.equal(state.shown(), "mock/picked high");
 });
+
+test("a model or level switched outside this page shows in its composer", async (t) => {
+  const state = await resumed(t);
+  await state.connect();
+  await state.reply(0, state.live("alpha", "high"));
+  assert.equal(state.shown(), "mock/alpha high");
+  // Another page's pick or an extension's pi.setModel(): no run follows whose end would read it.
+  await state.emit({ type: "model_changed" });
+  assert.equal(state.reads.length, 2);
+  await state.reply(1, state.live("beta", "high"));
+  assert.equal(state.shown(), "mock/beta high");
+  await state.emit({ type: "thinking_level_changed", level: "off" });
+  await state.reply(2, state.live("beta"));
+  assert.equal(state.shown(), "mock/beta off");
+});

@@ -134,6 +134,8 @@ export type PiWebAgentEvent =
   /** The output tail of a running `!` command. */
   | { type: "bash_output"; command: string; output: string }
   | { type: "editor_paste"; text: string }
+  /** The session runs on another model: a pick in another page, or an extension's. */
+  | { type: "model_changed" }
   /** The lines of an extension's `ctx.ui.setFooter()` / `setHeader()` component; `null` once it is gone. */
   | { type: "extension_footer"; lines: string[] | null }
   | { type: "extension_header"; lines: string[] | null }

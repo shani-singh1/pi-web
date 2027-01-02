@@ -514,6 +514,8 @@ export class AgentSessionWrapper {
   // Set when shutdown() starts. The SDK session stays usable until destroy(),
   // but lookups must treat the wrapper as gone from this point on.
   private closing = false;
+  /** The model the open pages know of (`announceModel()`). */
+  private announcedModel: AgentSessionLike["model"];
   // Bookkeeping for the debug panel (getDebugSnapshot()): times and type names only, written
   // beside the code they describe and read nowhere else.
   private readonly createdAt = Date.now();
@@ -876,6 +878,7 @@ export class AgentSessionWrapper {
 
   start(): void {
     this.startedAt = Date.now();
+    this.announcedModel = this.inner.model;
     this.unsubscribe = this.inner.subscribe((event) => {
       this.lastEventType = typeof event.type === "string" ? event.type : null;
       this.lastEventAt = Date.now();
@@ -1521,7 +1524,20 @@ export class AgentSessionWrapper {
     this.emit(event);
   }
 
+  /**
+   * Tells every open page that the session's model is another one. pi has no session event for it,
+   * only for the level: another page's pick, or an extension's `pi.setModel()`, went unseen until
+   * a run ended, and the composer named a model the next message was not sent to.
+   */
+  private announceModel(): void {
+    if (this.inner.model === this.announcedModel) return;
+    this.announcedModel = this.inner.model;
+    this.emitPiWeb({ type: "model_changed" });
+  }
+
   private emit(event: AgentEvent): void {
+    // Ahead of the next event, whoever switched: a command's `prompt_done`, a run's next step.
+    this.announceModel();
     // A session_start handler that throws as the session starts is one of its startup issues, as
     // pi's TUI shows it then: every stream the page opens hears it, not only one open at that moment.
     if (event.type === "extension_error" && event.event === "session_start" && this.startupNotices && !this.extensionsBound) {
@@ -1832,6 +1848,7 @@ export class AgentSessionWrapper {
         await this.inner.setModel(model);
         // A reselect to apply an edit is not a new model choice: keep the level (clamped by the SDK).
         if (sameId && thinkingLevel) this.inner.setThinkingLevel(thinkingLevel);
+        this.announceModel();
         void this.warnAnthropicExtraUsage();
         invalidateModelsCache();
         this.invalidateListRow();
