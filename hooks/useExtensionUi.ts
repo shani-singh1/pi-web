@@ -41,6 +41,8 @@ export interface ExtensionDisplayState {
   extensionHeader?: string[] | null;
   /** The next message an extension suggests in the empty composer. */
   editorSuggestion?: string | null;
+  /** What the running line says in place of the page's own text. */
+  extensionWorkingMessage?: string | null;
 }
 
 /** A footer's or header's lines as received: anything but a list of strings is no component. */
@@ -70,6 +72,7 @@ export function useExtensionUi({ sessionIdRef, addNotice, onAttentionNeeded, cha
   const [extensionFooter, setExtensionFooter] = useState<string[] | null>(null);
   const [extensionHeader, setExtensionHeader] = useState<string[] | null>(null);
   const [editorSuggestion, setEditorSuggestion] = useState<string | null>(null);
+  const [extensionWorkingMessage, setExtensionWorkingMessage] = useState<string | null>(null);
 
   const handleExtensionUiRequest = useCallback((request: ExtensionUiRequest) => {
     if (isBlockingExtensionUiRequest(request)) onAttentionNeeded?.(request);
@@ -163,6 +166,7 @@ export function useExtensionUi({ sessionIdRef, addNotice, onAttentionNeeded, cha
     if (state?.extensionFooter !== undefined) setExtensionFooter(frameLines(state.extensionFooter));
     if (state?.extensionHeader !== undefined) setExtensionHeader(frameLines(state.extensionHeader));
     if (state?.editorSuggestion !== undefined) setEditorSuggestion(state.editorSuggestion || null);
+    if (state?.extensionWorkingMessage !== undefined) setExtensionWorkingMessage(state.extensionWorkingMessage);
   }, []);
 
   // Esc on the suggested message: the server remembers it, for a reload and the other pages.
@@ -263,6 +267,7 @@ export function useExtensionUi({ sessionIdRef, addNotice, onAttentionNeeded, cha
     extensionFooter,
     extensionHeader,
     editorSuggestion,
+    extensionWorkingMessage,
     webCardWaits,
     webCardFallbacks,
     webCardsRevision,

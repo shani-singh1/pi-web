@@ -123,6 +123,7 @@ What `ctx.ui` does in Pi Web:
 | `select`, `confirm`, `input`, `editor` | A dialog. `timeout` and `signal` work |
 | `notify` | A notice in the chat |
 | `setStatus` | The status bar, in key order |
+| `setWorkingMessage` | The line under the chat while the agent works, in place of "Waiting for model..." or the running tools |
 | `setWidget` | An entry in the status bar; click to open |
 | `getToolsExpanded` | Always `true`: there is no expand key, so draw a widget in full |
 | `setFooter` | Under the input box, in place of the status bar. The footer reads the statuses from `footerData` and draws them |
@@ -131,7 +132,7 @@ What `ctx.ui` does in Pi Web:
 | `setEditorText` | Replaces the draft |
 | `pasteToEditor` | Inserts at the caret |
 | `setEditorComponent` | The editor is not shown. It is drawn empty and gets no keys; text it draws after the caret shows grey in the empty input box, and Tab puts that text in the draft |
-| `setTitle`, `setWorkingMessage`, `setWorkingIndicator`, `addAutocompleteProvider`, `onTerminalInput`, `setTheme` | No effect |
+| `setTitle`, `setWorkingIndicator`, `addAutocompleteProvider`, `onTerminalInput`, `setTheme` | No effect |
 
 Other limits:
 

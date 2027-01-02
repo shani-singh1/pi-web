@@ -223,6 +223,8 @@ export class ExtensionUiHost {
   private activeExtensionWidgets = new Map<string, ActiveExtensionWidget>();
   private extensionWidgetGenerations = new Map<string, number>();
   private extensionWidgetsResetting = false;
+  /** What the running line says in place of its own text; `null` for that. */
+  private workingMessage: string | null = null;
   private readonly footerSlot = this.createFrameSlot("footer");
   private readonly headerSlot = this.createFrameSlot("header");
   /** An extension's own input editor, of which the page shows the suggested next message. */
@@ -320,6 +322,17 @@ export class ExtensionUiHost {
     return this.headerSlot.getLines();
   }
 
+  getWorkingMessage(): string | null {
+    return this.workingMessage;
+  }
+
+  /** An extension may set it on every frame of an animation: only a change reaches the page. */
+  private setWorkingMessage(text: string | null): void {
+    if (!this.options.isAlive() || text === this.workingMessage) return;
+    this.workingMessage = text;
+    this.options.emit({ type: "extension_working_message", text });
+  }
+
   getEditorSuggestion(): string | null {
     this.renderStaleExtensionFrames();
     return this.editor.getSuggestion();
@@ -400,7 +413,7 @@ export class ExtensionUiHost {
   }
 
   /**
-   * The footer, header, status items and widgets as a page that just opened its stream must show
+   * The footer, header, status items, widgets and working message as a page that just opened its stream must show
    * them. All, always, `null` or empty for none: the page may hold one this wrapper never had,
    * from the wrapper this one replaced (another page switched the session to Chat only), or one
    * removed while it was away. And opening the stream is what starts a closed session's runtime,
@@ -415,7 +428,7 @@ export class ExtensionUiHost {
     return [
       { type: "extension_footer", lines: this.footerSlot.getLines() },
       { type: "extension_header", lines: this.headerSlot.getLines() },
-      { type: "extension_displays", extensionStatuses: this.getExtensionStatuses(), extensionWidgets: this.getExtensionWidgets(), editorSuggestion: this.editor.getSuggestion() },
+      { type: "extension_displays", extensionStatuses: this.getExtensionStatuses(), extensionWidgets: this.getExtensionWidgets(), editorSuggestion: this.editor.getSuggestion(), extensionWorkingMessage: this.workingMessage },
     ];
   }
 
@@ -469,8 +482,9 @@ export class ExtensionUiHost {
     this.footerSlot.resize(columns);
   }
 
-  /** A reload: the extensions start over and set their footer and header again, as in pi's TUI. */
+  /** A reload: the extensions start over and set their footer, header and working message again, as in pi's TUI. */
   resetExtensionFrames(): void {
+    this.setWorkingMessage(null);
     this.framesResetting = true;
     try {
       this.footerSlot.set(undefined);
@@ -1176,7 +1190,7 @@ export class ExtensionUiHost {
         });
         this.scheduleExtensionFrameRender();
       },
-      setWorkingMessage: () => {},
+      setWorkingMessage: (message) => this.setWorkingMessage(message ?? null),
       setWorkingVisible: () => {},
       setWorkingIndicator: () => {},
       setHiddenThinkingLabel: () => {},

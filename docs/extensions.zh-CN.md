@@ -123,6 +123,7 @@ Pi Web 运行 pi 的 SDK，不给扩展 API 加任何选项。照下面做，扩
 | `select`、`confirm`、`input`、`editor` | 对话框。`timeout` 和 `signal` 有效 |
 | `notify` | 聊天里的提示 |
 | `setStatus` | 状态栏，按 key 排序 |
+| `setWorkingMessage` | 代理工作时聊天下方的那一行，取代“正在等待模型...”或正在运行的工具 |
 | `setWidget` | 状态栏里的入口，点击展开 |
 | `getToolsExpanded` | 始终为 `true`：网页没有展开键，widget 请直接画完整内容 |
 | `setFooter` | 输入框下方，取代状态栏。状态由 footer 从 `footerData` 读取并绘制 |
@@ -131,7 +132,7 @@ Pi Web 运行 pi 的 SDK，不给扩展 API 加任何选项。照下面做，扩
 | `setEditorText` | 替换草稿 |
 | `pasteToEditor` | 在光标处插入 |
 | `setEditorComponent` | 编辑器不显示。它以空内容绘制，收不到按键；画在光标后面的文字以灰字显示在空输入框里，按 Tab 就把这段文字填进草稿 |
-| `setTitle`、`setWorkingMessage`、`setWorkingIndicator`、`addAutocompleteProvider`、`onTerminalInput`、`setTheme` | 无效果 |
+| `setTitle`、`setWorkingIndicator`、`addAutocompleteProvider`、`onTerminalInput`、`setTheme` | 无效果 |
 
 其他限制：
 

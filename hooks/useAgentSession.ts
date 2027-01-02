@@ -154,6 +154,7 @@ type AgentStateResponse = {
   extensionFooter?: string[] | null;
   extensionHeader?: string[] | null;
   editorSuggestion?: string | null;
+  extensionWorkingMessage?: string | null;
   queuedMessages?: { steering?: string[]; followUp?: string[] } | null;
 };
 
@@ -468,7 +469,7 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
   const sessionIdRef = useRef<string | null>(session?.id ?? null);
   const {
     openExtensionUiCount, awaitsAnswer, extensionDialog, waitingExtensionDialogCount, waitingCustomUis, longLivedCustomUis,
-    extensionStatuses, extensionWidgets, extensionFooter, extensionHeader, editorSuggestion, webCardWaits, webCardFallbacks, webCardsRevision,
+    extensionStatuses, extensionWidgets, extensionFooter, extensionHeader, editorSuggestion, extensionWorkingMessage, webCardWaits, webCardFallbacks, webCardsRevision,
     handleExtensionUiRequest, removeExtensionDialog, extensionUiConnected, dropExtensionUiRequests, applyExtensionDisplays,
     sendExtensionCustomInput, resizeExtensionCustomUi, resizeExtensionFooter, dismissEditorSuggestion, answerWebCard, messageWebCard, fallBackWebCard,
   } = useExtensionUi({ sessionIdRef, addNotice, onAttentionNeeded, chatInputRef: opts.chatInputRef });
@@ -2071,6 +2072,9 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
       case "extension_editor_suggestion":
         applyExtensionDisplays({ editorSuggestion: event.text });
         break;
+      case "extension_working_message":
+        applyExtensionDisplays({ extensionWorkingMessage: event.text });
+        break;
       case "extension_displays":
         applyExtensionDisplays(event);
         break;
@@ -2827,7 +2831,7 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
         }
       }
       clearSlashCommands();
-      applyExtensionDisplays({ extensionStatuses: [], extensionWidgets: [], extensionFooter: null, extensionHeader: null, editorSuggestion: null });
+      applyExtensionDisplays({ extensionStatuses: [], extensionWidgets: [], extensionFooter: null, extensionHeader: null, editorSuggestion: null, extensionWorkingMessage: null });
       const [state] = await Promise.all([
         sendAgentCommand<AgentStateResponse>(activeSessionId, { type: "get_state" }),
         loadTools(activeSessionId),
@@ -3046,7 +3050,7 @@ export function useAgentSession(opts: UseAgentSessionOptions) {
     retryInfo, contextUsage, systemPrompt, forkingEntryId,
     isCompacting, compactError, compactResult, currentModel, displayModel, modelSwitching, sessionStats, autoCompactionEnabled,
     slashCommands, slashCommandsLoading, queuedMessages,
-    notices, awaitsAnswer, extensionDialog, waitingExtensionDialogCount, waitingCustomUis, longLivedCustomUis, extensionStatuses, extensionWidgets, extensionFooter, extensionHeader, editorSuggestion, respondToExtensionUi, sendExtensionCustomInput, resizeExtensionCustomUi, resizeExtensionFooter, dismissEditorSuggestion,
+    notices, awaitsAnswer, extensionDialog, waitingExtensionDialogCount, waitingCustomUis, longLivedCustomUis, extensionStatuses, extensionWidgets, extensionFooter, extensionHeader, editorSuggestion, extensionWorkingMessage, respondToExtensionUi, sendExtensionCustomInput, resizeExtensionCustomUi, resizeExtensionFooter, dismissEditorSuggestion,
     webCardWaits, webCardFallbacks, webCardsRevision, answerWebCard, messageWebCard, fallBackWebCard, commandSessionId,
     isAutoModelSelection: isNew && newSessionModel === null,
     isAutoThinkingSelection: isNew && newSessionThinkingLevel === null,

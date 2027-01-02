@@ -26,3 +26,18 @@ test("the opening stream shows a resumed session's statuses and widgets, and rep
   assert.deepEqual(env.hook.result.extensionStatuses, []);
   assert.deepEqual(env.hook.result.extensionWidgets, []);
 });
+
+test("the page follows the working message, and a stream that opens says which one there is", async (t) => {
+  const env = await renderSession(t);
+  assert.equal(env.hook.result.extensionWorkingMessage, null);
+  await env.emit({ type: "extension_working_message", text: "Indexing" });
+  assert.equal(env.hook.result.extensionWorkingMessage, "Indexing");
+  await env.emit({ type: "extension_working_message", text: null });
+  assert.equal(env.hook.result.extensionWorkingMessage, null);
+
+  const connected = { type: "connected", sessionId: "s1", isStreaming: true };
+  await env.emit(connected, { ...displays([], []), extensionWorkingMessage: "Testing" });
+  assert.equal(env.hook.result.extensionWorkingMessage, "Testing");
+  await env.emit(connected, { ...displays([], []), extensionWorkingMessage: null });
+  assert.equal(env.hook.result.extensionWorkingMessage, null);
+});

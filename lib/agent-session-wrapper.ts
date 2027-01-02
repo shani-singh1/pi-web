@@ -2327,6 +2327,7 @@ export class AgentSessionWrapper {
       extensionFooter: this.ui.getExtensionFooter(),
       extensionHeader: this.ui.getExtensionHeader(),
       editorSuggestion: this.ui.getEditorSuggestion(),
+      extensionWorkingMessage: this.ui.getWorkingMessage(),
     };
   }
 
