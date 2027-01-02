@@ -2032,6 +2032,8 @@ function ExtensionDialog({
         justifyContent: "center",
         padding: 20,
         pointerEvents: "none",
+        // For the header's 50cqh: half of this area, which is shorter than half the window.
+        containerType: "size",
       }}
     >
       {focusStatus}
@@ -2098,7 +2100,7 @@ function ExtensionDialog({
           overflow: "hidden",
         }}
       >
-        <div style={{ flexShrink: 1, minHeight: 0, display: "flex", alignItems: "flex-start", gap: 8, padding: "12px 14px", borderBottom: "1px solid var(--border)", maxHeight: "50vh", overflowY: "auto" }}>
+        <div style={{ flexShrink: 1, minHeight: 0, display: "flex", alignItems: "flex-start", gap: 8, padding: "12px 14px", borderBottom: "1px solid var(--border)", maxHeight: "50cqh", overflowY: "auto" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* select/input/editor have no separate message field, so extensions put
                 multi-line text, tables and fences here. Markdown like the confirm message
@@ -2161,7 +2163,8 @@ function ExtensionDialog({
           ref={bodyRef}
           style={{
             padding: 14,
-            flex: "1 1 auto", minHeight: 0, overflowY: "auto",
+            // The list gives way, not the header: shrinking both alike cut a one-line title in half.
+            flex: "1 1000 auto", minHeight: 0, overflowY: "auto",
           }}
         >
           {request.method === "confirm" && (
